@@ -11,9 +11,11 @@ may be introduced within v1.
 | `models.json` | Full payload. What the dashboard fetches. |
 | `meta.json` | Version, counts, checksum, licences. Cheap to poll. |
 | `cleer-dashboard-data.csv` | Same figures as a flat table, one row per model × workload. |
+| `release.json` | Release name and version strings, written by CLEER Manager and read by `build_data.py`. `meta.json` repeats the release name as `release`. |
 
-Frozen release snapshots live at `/data/v1/releases/{YYYY-MM-DD}/`. The paths
-above always serve the current release.
+Frozen release snapshots live at `/data/v1/releases/{release}/`, where the
+release is the month and year of the quarterly update (`0926`, `1226`,
+`0327`). The paths above always serve the current release.
 
 ## What is deliberately absent
 
@@ -27,9 +29,10 @@ defect — the build script fails on it.
 | --- | --- | --- |
 | `schemaVersion` | string | Semver. `1.1.0`. |
 | `generatedAt` | string | `YYYY-MM-DD`. Date the payload was built (shown as "Dashboard updated"). |
-| `dataUpdated` | string | `YYYY-MM-DD`. Date of the current data release (shown as "Data updated"). Set by hand each quarter. |
-| `methodology.engine` | string | Energy estimation version, e.g. `CLEER-Text-0826`. |
-| `methodology.accounting` | string | Emissions methodology version. |
+| `dataUpdated` | string | `YYYY-MM-DD`. Date of the current data release (shown as "Data updated"). Set in CLEER Manager each quarter. |
+| `methodology.engine` | string | Energy estimation version, e.g. `CLEER-Text-1226`. |
+| `methodology.accounting` | string | Emissions methodology version, e.g. `CAIEC-1226`. |
+| `methodology.water` | string | Water methodology version, e.g. `CAIWC-1226`. Present only once water is published. |
 | `methodology.capability_and_cost_source` | string | `Artificial Analysis`. |
 | `methodology.capability_and_cost_snapshot` | string | `YYYY-MM`. Moves faster than the energy factors; keep visible wherever cost is shown. |
 | `scenario` | object | The single documented energy and carbon scenario. |

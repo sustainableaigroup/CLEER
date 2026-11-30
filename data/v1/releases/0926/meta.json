@@ -1,0 +1,31 @@
+{
+  "schemaVersion": "1.1.0",
+  "generatedAt": "2026-11-30",
+  "dataUpdated": "2026-09-29",
+  "methodology": {
+    "engine": "CLEER-Text-0926",
+    "accounting": "CAIEC-0926",
+    "capability_and_cost_source": "Artificial Analysis",
+    "capability_and_cost_snapshot": "2026-09"
+  },
+  "scenario": {
+    "grid": "behind-the-meter gas",
+    "grid_gco2e_per_kwh": 640,
+    "facility": "US-average data center",
+    "note": "One documented scenario. The methodology supports alternatives."
+  },
+  "counts": {
+    "models": 51,
+    "closed": 35,
+    "open": 16,
+    "workloads": 6,
+    "verbosity_adjusted": 19
+  },
+  "sha256": "a6ac263d176f257298661ef13f1a2eb7e0bf2c6591b3e52323da391d9f7f061c",
+  "license": {
+    "data": "CC BY-NC 4.0",
+    "code": "Apache-2.0",
+    "methodology": "CC BY 4.0"
+  },
+  "release": "0926"
+}

@@ -6,14 +6,21 @@ validating on the way. Fails loudly rather than publishing bad data.
     python3 scripts/build_data.py data/v1/cleer-dashboard-data.csv
 
 Run in CI on every PR. A non-zero exit blocks the deploy.
+
+Version strings and the "Data updated" date come from data/v1/release.json,
+written by CLEER Manager with each release. The constants below are only
+the fallback when that file is absent. With a release name in release.json,
+a frozen copy of the three files is also written to data/v1/releases/<release>/.
 """
 import sys, csv, json, math, hashlib, datetime, os, re
 
 SCHEMA = "1.1.0"
 ENGINE = "CLEER-Text-0926"
-ACCOUNTING = "Closed-AI-Emissions-Methodology-0926"
+ACCOUNTING = "CAIEC-0926"
 AA_SNAPSHOT = "2026-09"
-DATA_UPDATED = "2026-09-29"   # date of the current data release; edit by hand each quarter
+DATA_UPDATED = "2026-09-29"   # date of the current data release
+RELEASE = None                # e.g. "1226"; set from release.json
+WATER = None                  # CAIWC version once water is published
 VPREFIX = "vadj_"             # verbosity-adjusted copies of the result columns
 BATCHES = [32, 64, 128, 256, 384]
 OUT_DIR = os.path.join("data", "v1")
@@ -36,7 +43,28 @@ def num(v):
     except ValueError: return None
 
 
+def load_release():
+    """Read data/v1/release.json (written by CLEER Manager) if it exists."""
+    global ENGINE, ACCOUNTING, AA_SNAPSHOT, DATA_UPDATED, RELEASE, WATER
+    p = os.path.join(OUT_DIR, "release.json")
+    if not os.path.exists(p):
+        return
+    with open(p, encoding="utf-8") as f:
+        rel = json.load(f)
+    ENGINE = rel.get("engine", ENGINE)
+    ACCOUNTING = rel.get("accounting", ACCOUNTING)
+    AA_SNAPSHOT = rel.get("aa_snapshot", AA_SNAPSHOT)
+    DATA_UPDATED = rel.get("data_updated", DATA_UPDATED)
+    RELEASE = rel.get("release") or None
+    WATER = rel.get("water") or None
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", DATA_UPDATED or ""):
+        err(f"release.json: data_updated '{DATA_UPDATED}' is not YYYY-MM-DD")
+    if RELEASE is not None and not re.fullmatch(r"\d{4}", RELEASE):
+        err(f"release.json: release '{RELEASE}' should look like 1226 (month and year)")
+
+
 def main():
+    load_release()
     path = sys.argv[1] if len(sys.argv) > 1 else os.path.join(OUT_DIR, "cleer-dashboard-data.csv")
     if not os.path.exists(path):
         print(f"input not found: {path}"); sys.exit(1)
@@ -183,6 +211,7 @@ def main():
         "generatedAt": datetime.date.today().isoformat(),
         "dataUpdated": DATA_UPDATED,
         "methodology": {"engine": ENGINE, "accounting": ACCOUNTING,
+                        **({"water": WATER} if WATER else {}),
                         "capability_and_cost_source": "Artificial Analysis",
                         "capability_and_cost_snapshot": AA_SNAPSHOT},
         "scenario": {"grid": "behind-the-meter gas", "grid_gco2e_per_kwh": 640,
@@ -205,7 +234,19 @@ def main():
                        "verbosity_adjusted": sum(1 for m in ml if m["verbosity_factor"] is not None)},
             "sha256": hashlib.sha256(blob.encode()).hexdigest(),
             "license": {"data": "CC BY-NC 4.0", "code": "Apache-2.0", "methodology": "CC BY 4.0"}}
+    if RELEASE:
+        meta["release"] = RELEASE
     with open(os.path.join(OUT_DIR, "meta.json"), "w") as f: f.write(json.dumps(meta, indent=2))
+
+    # Frozen snapshot of this release, kept alongside the current files.
+    if RELEASE:
+        snap = os.path.join(OUT_DIR, "releases", RELEASE)
+        os.makedirs(snap, exist_ok=True)
+        with open(os.path.join(snap, "models.json"), "w") as f: f.write(blob)
+        with open(os.path.join(snap, "meta.json"), "w") as f: f.write(json.dumps(meta, indent=2))
+        with open(path, newline="", encoding="utf-8-sig") as src, \
+                open(os.path.join(snap, "cleer-dashboard-data.csv"), "w", newline="", encoding="utf-8") as dst:
+            dst.write(src.read())
 
     print(f"OK — {len(ml)} models, {nwl} workloads, {len(rows)} rows, "
           f"{meta['counts']['verbosity_adjusted']} with verbosity adjustment")

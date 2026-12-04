@@ -1,0 +1,10 @@
+{
+  "release": "0926",
+  "engine": "CLEER-Text-0926",
+  "accounting": "CAIEC-0926",
+  "water": null,
+  "aa_snapshot": "2026-09",
+  "data_updated": "2026-09-29",
+  "pipeline_tag": "CLEER-Text-0926",
+  "pipeline_commit": "b0669e3c2820660bb70f60e3ccc9b42762a4c620"
+}

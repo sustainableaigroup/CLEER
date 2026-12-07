@@ -12,7 +12,12 @@ features may be updated between data releases.
 - **Energy by batch size** now shows the batch sizes each open model was measured at. From the
   1226 data some models add a batch-16 point, so sizes can differ between models.
 - Hardware line shows input separately when it ran on a different GPU count or batch size.
-- Data schema 1.2.0: adds `models[].batch_sizes` and `results.batch_curve_measured_wh`.
+- Added **Account for model development?** toggle. When on, each session includes its share of
+  the provider's training, research and experimentation, using the development ratio from the
+  Closed AI Emissions Calculation (§9; see Beyond Inference). Open models get the same ratio,
+  for comparison. Model cards list the multiplier for each phase.
+- Data schema 1.2.0: adds `models[].batch_sizes`, `models[].development` and
+  `results.batch_curve_measured_wh`.
   Existing fields are unchanged; `batch_curve_wh` stays aligned to `batchSizes`, with null
   where a size was not measured.
 

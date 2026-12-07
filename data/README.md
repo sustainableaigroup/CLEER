@@ -8,4 +8,4 @@ Commercial use requires separate written permission from Sustainable AI Group.
 When reusing the data for a permitted non-commercial purpose, please cite:
 
 > Sustainable AI Group, CLEER Dataset, version [VERSION]
-> https://github.com/sustainableaigroup/CLEER
+> https://github.com/sustainableaigroup/cleer-public

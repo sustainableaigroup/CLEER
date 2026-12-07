@@ -16,6 +16,7 @@ features may be updated between data releases.
   the provider's training, research and experimentation, using the development ratio from the
   Closed AI Emissions Calculation (§9; see Beyond Inference). Open models get the same ratio,
   for comparison. Model cards list the multiplier for each phase.
+- **CLEER Feed** is now **CLEER Factors**; mentions of API access removed.
 - Data schema 1.2.0: adds `models[].batch_sizes`, `models[].development` and
   `results.batch_curve_measured_wh`.
   Existing fields are unchanged; `batch_curve_wh` stays aligned to `batchSizes`, with null

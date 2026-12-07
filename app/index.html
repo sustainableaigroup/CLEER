@@ -95,6 +95,7 @@
   .vtog{position:relative; margin-top:11px;}
   .vrow{display:flex; align-items:center; gap:8px; position:relative;}
   .vrow + .vrow{margin-top:8px;}
+  .vrow[hidden]{display:none;}
   .vrow .sw{padding:0;}
   .vinfo{display:inline-flex; align-items:center; justify-content:center; width:16px; height:16px; border-radius:50%;
     border:1px solid var(--line-2); background:var(--white); color:var(--muted); font:600 10px/1 var(--inter); cursor:help; flex:none;}
@@ -743,8 +744,8 @@
 
   <div class="cta">
     <div>
-      <div class="ct">CLEER Feed: granular data for integration</div>
-      <div class="cs">Model-specific intensity factors for carbon accounting platforms and engineering telemetry, updated for new models are released. API access coming soon.</div>
+      <div class="ct">CLEER Factors: granular data for integration</div>
+      <div class="cs">Model-specific intensity factors for carbon accounting platforms and engineering telemetry, updated as new models are released.</div>
     </div>
     <a class="btn" href="https://sustainableaigroup.com/#contact" target="_blank" rel="noopener noreferrer">Reach out →</a>
   </div>
@@ -761,6 +762,9 @@
 <script>
 "use strict";
 let DB=null, MODELS=[], ALL=[], VMODELS=[], WL={}, BATCHES=[];
+/* Development ratio used when the data does not carry one (exports before the 1226
+   release): the sector ratio of the current Closed AI Emissions Calculation, CAIEC-1226 §9.3. */
+const DEV_FALLBACK={ratio:1.6, idle:1};
 
 /* Model development (CAIEC §9.5): development accelerator energy is the ratio d times
    serving accelerator energy. Host uplift and PUE apply; the idle uplift does not.
@@ -865,7 +869,9 @@ async function loadData(){
     DB=normalisePayload(await response.json());
     ALL=DB.models; WL=DB.workloads; BATCHES=DB.batches;
     VMODELS=ALL.filter(m=>m.vres&&Object.keys(m.vres).length).map(m=>({...m,results:m.vres}));
-    const ratios=ALL.filter(m=>m.dev).map(m=>m.dev.ratio);
+    ALL.forEach(m=>{ if(!m.dev) m.dev={...DEV_FALLBACK}; });
+    VMODELS.forEach(m=>{ if(!m.dev) m.dev={...DEV_FALLBACK}; });
+    const ratios=ALL.map(m=>m.dev.ratio);
     document.getElementById("drow").hidden=!ratios.length;
     if(ratios.length){
       const counts={}; ratios.forEach(v=>counts[v]=(counts[v]||0)+1);
@@ -1070,7 +1076,7 @@ const meta = state.sortKey==="cost"?money(x.cost):(state.sortKey==="intel"?("AAI
     </button>${open?detail(m,x):""}</div>`;
 }
 const METHLINK=`<div class="mlink">Factors and sources: <a href="https://reports.sustainableaigroup.com/ai-emissions" target="_blank" rel="noopener noreferrer">Closed AI Emissions Calculation-0926 ↗</a></div>`;
-const FEED=`<div class="gated"><b>CLEER Feed</b>Per-token intensity factors for carbon accounting and engineering telemetry integration. API access coming soon. <a href="https://sustainableaigroup.com/#contact "target="_blank" rel="noopener noreferrer">Reach out →</a></div>`;
+const FACTORS=`<div class="gated"><b>CLEER Factors</b>Per-token intensity factors for carbon accounting and engineering telemetry integration. <a href="https://sustainableaigroup.com/#contact" target="_blank" rel="noopener noreferrer">Reach out →</a></div>`;
 const SCEN={
   energy:`<div class="scen"><b>CLEER estimates accelerator energy</b> for each model. The remaining components are added using defensible assumptions drawn from the latest research, standards, and established methodologies. PUE can be modified in the top right of the dashboard.</div>`,
   carbon:`<div class="scen">Carbon intensity of electricity can be toggled in the top right of the dashboard.</div>`
@@ -1183,7 +1189,7 @@ function detail(m,x){
         <div class="tiles">${tiles(m,x)}</div>
         <p class="dh" style="margin-top:16px">${bdTitle}</p>
         ${breakdown(x)}${dn}
-        ${FEED}
+        ${FACTORS}
         ${METHLINK}
       </div>
     </div></div>`;
@@ -1231,7 +1237,7 @@ function detail(m,x){
       <p class="dh" style="margin-top:16px">${bdTitle}</p>
       ${breakdown(x)}${dn}
   
-      ${FEED}
+      ${FACTORS}
       ${METHLINK}
     </div>
   </div></div>`;

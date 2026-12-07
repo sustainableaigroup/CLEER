@@ -8,6 +8,14 @@ AI inference for closed and open models. Methodology: [CLEER Technical Report](h
 Data releases follow the CLEER version (e.g. CLEER-Text-0926) with quarterly updates; dashboard
 features may be updated between data releases.
 
+### Unreleased · Dashboard update
+- **Energy by batch size** now shows the batch sizes each open model was measured at. From the
+  1226 data some models add a batch-16 point, so sizes can differ between models.
+- Hardware line shows input separately when it ran on a different GPU count or batch size.
+- Data schema 1.2.0: adds `models[].batch_sizes` and `results.batch_curve_measured_wh`.
+  Existing fields are unchanged; `batch_curve_wh` stays aligned to `batchSizes`, with null
+  where a size was not measured.
+
 ### 2026-10-30 · Dashboard update
 - Added **Account for verbosity variation?** toggle. When on, each model's output tokens are
   scaled by its verbosity relative to the median model, based on Artificial Analysis

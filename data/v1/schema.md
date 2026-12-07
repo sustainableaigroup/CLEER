@@ -1,4 +1,4 @@
-# CLEER Dashboard Data — Schema v1.1.0
+# CLEER Dashboard Data — Schema v1.2.0
 
 Frozen contract for `/data/v1/models.json`. The dashboard and any external
 consumer bind to this shape. Breaking changes require `/v2/`; additive fields
@@ -27,7 +27,7 @@ defect — the build script fails on it.
 
 | Field | Type | Notes |
 | --- | --- | --- |
-| `schemaVersion` | string | Semver. `1.1.0`. |
+| `schemaVersion` | string | Semver. `1.2.0`. |
 | `generatedAt` | string | `YYYY-MM-DD`. Date the payload was built (shown as "Dashboard updated"). |
 | `dataUpdated` | string | `YYYY-MM-DD`. Date of the current data release (shown as "Data updated"). Set in CLEER Manager each quarter. |
 | `methodology.engine` | string | Energy estimation version, e.g. `CLEER-Text-1226`. |
@@ -36,7 +36,7 @@ defect — the build script fails on it.
 | `methodology.capability_and_cost_source` | string | `Artificial Analysis`. |
 | `methodology.capability_and_cost_snapshot` | string | `YYYY-MM`. Moves faster than the energy factors; keep visible wherever cost is shown. |
 | `scenario` | object | The single documented energy and carbon scenario. |
-| `batchSizes` | number[] | Batch sizes for `batch_curve_wh`, in order. |
+| `batchSizes` | number[] | The five standard batch sizes, for `batch_curve_wh`, in order. Each open model's measured sizes are in `models[].batch_sizes`. |
 | `workloads` | object | Keyed `{use_case}.{tier}`, lowercase. |
 | `models` | array | One entry per model, sorted by name. |
 
@@ -64,7 +64,8 @@ Token counts behind each workload are **not** published.
 | `hardware` | string | |
 | `intelligence_index` | number \| null | Artificial Analysis Intelligence Index. |
 | `release_month` | string \| null | `YYYY-MM`. |
-| `selected_batch_size` | number \| null | Open models only. |
+| `selected_batch_size` | number \| null | Open models only. A point in `batch_sizes`. |
+| `batch_sizes` | number[] \| null | Open models only. The batch sizes measured for this model, increasing; they can differ between models. Added in 1.2.0. |
 | `proxies` | array | `{name, weight}`. Five entries for proxy-estimated models, empty otherwise. |
 | `verbosity_factor` | number \| null | Model's output tokens per task on the Artificial Analysis Intelligence Index, divided by the median across models with data. Null when no verbosity data exists (all open models, older closed models). |
 | `results` | object | Keyed by workload. Same token workload for every model. |
@@ -81,7 +82,8 @@ Token counts behind each workload are **not** published.
 | `cost_usd` | number \| null | Same token basis as energy. |
 | `energy_components_wh` | object | `accelerator`, `host`, `idle`, `cooling`. Sums to `energy_wh.mean`. |
 | `carbon_components_gco2e` | object | `operational`, `embodied`, `construction`. Sums to `carbon_gco2e.mean`. |
-| `batch_curve_wh` | number[] | Open models only. Aligned to `batchSizes`. |
+| `batch_curve_wh` | (number \| null)[] | Open models only. Aligned to `batchSizes`; null where the model was not measured at that size. |
+| `batch_curve_measured_wh` | number[] | Open models only. Energy for one session at each of the model's `batch_sizes`, aligned to it. Use this for the full measured curve. Added in 1.2.0. |
 
 ## Consumer notes
 

@@ -14,7 +14,7 @@ a frozen copy of the three files is also written to data/v1/releases/<release>/.
 """
 import sys, csv, json, math, hashlib, datetime, os, re
 
-SCHEMA = "1.1.0"
+SCHEMA = "1.2.0"
 ENGINE = "CLEER-Text-0926"
 ACCOUNTING = "CAIEC-0926"
 AA_SNAPSHOT = "2026-09"
@@ -22,7 +22,7 @@ DATA_UPDATED = "2026-09-29"   # date of the current data release
 RELEASE = None                # e.g. "1226"; set from release.json
 WATER = None                  # CAIWC version once water is published
 VPREFIX = "vadj_"             # verbosity-adjusted copies of the result columns
-BATCHES = [32, 64, 128, 256, 384]
+BATCHES = [32, 64, 128, 256, 384]   # the fixed curve columns before 1.2.0 (curve_b32_wh ...)
 OUT_DIR = os.path.join("data", "v1")
 
 # Any published field matching these is an IP leak. The guard is the point.
@@ -41,6 +41,38 @@ def num(v):
     if v in ("", None): return None
     try: return float(v)
     except ValueError: return None
+
+
+def read_curve(r, nm, key):
+    """An open model's batch curve: (batch sizes, energy per session at each).
+
+    From schema 1.2.0 CLEER Manager writes each model's measured batch sizes in
+    curve_batch_sizes and the energies in curve_wh (semicolon-separated, aligned).
+    Older exports only have the five fixed columns curve_b32_wh ... curve_b384_wh.
+    """
+    sizes_text, wh_text = (r.get("curve_batch_sizes") or "").strip(), (r.get("curve_wh") or "").strip()
+    if sizes_text or wh_text:
+        sizes = [num(x) for x in sizes_text.split(";")]
+        curve = [num(x) for x in wh_text.split(";")]
+        if None in sizes or None in curve or len(sizes) != len(curve):
+            err(f"{nm} [{key}]: curve_batch_sizes and curve_wh must be numbers of the same length")
+            return None, None
+        if any(b <= 0 or b != int(b) for b in sizes) or sizes != sorted(set(sizes)):
+            err(f"{nm} [{key}]: batch sizes must be positive whole numbers in increasing order")
+            return None, None
+        if len(sizes) < 3:
+            err(f"{nm} [{key}]: fewer than 3 batch curve points")
+        if any(v <= 0 for v in curve):
+            err(f"{nm} [{key}]: batch curve energy missing or non-positive")
+        sel = num(r.get("selected_batch_size"))
+        if sel is not None and sel not in sizes:
+            err(f"{nm} [{key}]: selected batch size {sel:g} is not a point on the curve")
+        return [int(b) for b in sizes], curve
+    curve = [num(r.get(f"curve_b{b}_wh")) for b in BATCHES]
+    if all(v is not None for v in curve):
+        return list(BATCHES), curve
+    err(f"{nm} [{key}]: open model missing batch curve points")
+    return None, None
 
 
 def load_release():
@@ -95,6 +127,7 @@ def main():
             "intelligence_index": num(r.get("aa_intelligence_index")),
             "release_month": (r.get("release_month") or None),
             "selected_batch_size": num(r.get("selected_batch_size")),
+            "batch_sizes": None,
             "proxies": [{"name": r.get(f"proxy_{i}"), "weight": num(r.get(f"proxy_{i}_w"))}
                         for i in range(1, 6) if (r.get(f"proxy_{i}") or "").strip()],
             "verbosity_factor": None,
@@ -141,11 +174,16 @@ def main():
         elif any(num(r.get(VPREFIX + k)) is not None for k in ("energy_wh_mean", "carbon_gco2e_mean")):
             err(f"{nm} [{key}]: verbosity-adjusted values present without a verbosity_factor")
         if is_open:
-            curve = [num(r.get(f"curve_b{b}_wh")) for b in BATCHES]
-            if all(v is not None for v in curve):
-                res["batch_curve_wh"] = curve
-            else:
-                err(f"{nm} [{key}]: open model missing batch curve points")
+            sizes, curve = read_curve(r, nm, key)
+            if sizes is not None:
+                if m["batch_sizes"] is None:
+                    m["batch_sizes"] = sizes
+                elif m["batch_sizes"] != sizes:
+                    err(f"{nm} [{key}]: batch sizes differ between workloads")
+                # Measured curve (1.2.0), plus the standard five for older consumers, null where not measured.
+                res["batch_curve_measured_wh"] = curve
+                at = dict(zip(sizes, curve))
+                res["batch_curve_wh"] = [at.get(b) for b in BATCHES]
         models[nm] = m
         m["results"][key] = res
 

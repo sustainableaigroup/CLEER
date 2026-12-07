@@ -203,8 +203,8 @@
   .tpu-ex b{color:var(--ocean); font-weight:600;}
   .tpu-ex p{margin:0 0 10px;} .tpu-ex p:last-child{margin:0;}
   .tiles{display:flex; flex-wrap:wrap; gap:8px;}
-  .tile{border:1px solid var(--line); border-radius:10px; padding:9px 13px; background:var(--cream);}
-  .tile .tv{font-family:var(--mono); font-size:13px; color:var(--ocean); white-space:nowrap;}
+  .tile{border:1px solid var(--line); border-radius:10px; padding:9px 13px; background:var(--cream); max-width:100%; box-sizing:border-box;}
+  .tile .tv{font-family:var(--mono); font-size:13px; color:var(--ocean); white-space:normal; overflow-wrap:break-word;}
   .tile .tl{font-family:var(--mono); font-size:9px; letter-spacing:1px; text-transform:uppercase; color:var(--faint); margin-top:3px;}
   .bd{margin-top:6px;}
   .bd-bar{display:flex; height:26px; border-radius:8px; overflow:hidden; background:var(--track); margin-bottom:14px;
@@ -775,7 +775,8 @@ function normalisePayload(payload){
         r.carbon_components_gco2e?.embodied,
         r.carbon_components_gco2e?.construction
       ],
-      curve:r.batch_curve_wh??null
+      curve:r.batch_curve_measured_wh??r.batch_curve_wh??null,
+      measured:Array.isArray(r.batch_curve_measured_wh)
     }]));
   const models=payload.models.map(m=>{
     const results=mapResults(m.results);
@@ -791,6 +792,7 @@ function normalisePayload(payload){
       intel:m.intelligence_index,
       rel:m.release_month,
       batch:m.selected_batch_size,
+      batches:Array.isArray(m.batch_sizes)?m.batch_sizes:null,
       proxies:(m.proxies||[]).map(p=>({name:p.name,w:p.weight})),
       verb:typeof m.verbosity_factor==="number"?m.verbosity_factor:null,
       results,
@@ -941,7 +943,7 @@ function scaled(r){
     curve:r.curve?r.curve.map(v=>typeof v==="number"?v*kE:v):r.curve};
 }
 function val(m,key){ const r=scaled(m.results[key||wkey()]); if(!r) return null;
-  const k=M(); return {v:r[k.key], sd:r[k.sd], comp:r[k.comp], cost:r.cost, curve:r.curve}; }
+  const k=M(); return {v:r[k.key], sd:r[k.sd], comp:r[k.comp], cost:r.cost, curve:r.curve, measured:r.measured}; }
 function confBand(c){
   if(c>0.85) return {c:"#4B9DA3",t:"Strong match",d:"Very close to the open models we benchmarked."};
   if(c>=0.55) return {c:"#4B9DA3",t:"Good match",d:"Comfortably within range of benchmarked open models."};
@@ -1098,7 +1100,7 @@ function detail(m,x){
         <svg class="bc" viewBox="0 0 410 250" role="img" aria-label="Energy by batch size">${batchChart(m,x)}</svg>
   
         <p class="dnote">
-          Batch size is how many requests the accelerator handles at once. Larger batches spread fixed costs over more work, so energy per request falls. We show the configuration with the <b>highest total throughput</b> (the most production-representative setting), which is not always the lowest per-request point.
+          Batch size is how many requests the accelerator handles at once. Larger batches spread fixed costs over more work, so energy per request falls. We show the configuration with the <b>highest total throughput</b> (the most production-representative setting), which is not always the lowest per-request point. Points are the batch sizes measured for this model, so they can differ between models. Where input was measured on a different GPU count or batch size than output, the hardware line shows both.
         </p>
   
         ${eq}
@@ -1248,7 +1250,9 @@ function radar(m,WMAX){
 }    
 function batchChart(m,x){
   const cur=x.curve||[], W=410,H=250,pL=52,pR=26,pT=18,pB=42;
-  const pts=cur.map((v,i)=>({b:BATCHES[i],v})).filter(p=>typeof p.v==="number");
+  const sizes=x.measured&&m.batches?m.batches:BATCHES;   /* measured sizes (schema 1.2.0); older data: the fixed five */
+  if(sizes.length!==cur.length) return `<text x="20" y="40" class="ax">batch data unavailable</text>`;
+  const pts=cur.map((v,i)=>({b:sizes[i],v})).filter(p=>typeof p.v==="number");
   if(!pts.length) return `<text x="20" y="40" class="ax">no batch data</text>`;
   const pw=W-pL-pR, ph=H-pT-pB;
   const vs=pts.map(p=>p.v), mn=Math.min(...vs), mx=Math.max(...vs);

@@ -131,10 +131,20 @@ def main():
             "proxies": [{"name": r.get(f"proxy_{i}"), "weight": num(r.get(f"proxy_{i}_w"))}
                         for i in range(1, 6) if (r.get(f"proxy_{i}") or "").strip()],
             "verbosity_factor": None,
+            "development": None,
             "results": {},
             "results_verbosity_adjusted": {}})
 
         is_open = m["kind"] == "Open"
+
+        # --- model development (CAIEC §9.5); the dashboard toggle adds it in the browser ---
+        dr, du = num(r.get("dev_ratio")), num(r.get("dev_idle_uplift"))
+        if dr is not None:
+            if not 0 < dr < 10: err(f"{nm} [{key}]: dev_ratio {dr} outside plausible range")
+            if du is not None and not 1 <= du < 2: err(f"{nm} [{key}]: dev_idle_uplift {du} outside plausible range")
+            dev = {"ratio": dr, "idle_uplift": du if du is not None else 1.0}
+            if m["development"] not in (None, dev): err(f"{nm}: development ratio differs between workloads")
+            m["development"] = dev
 
         def result_block(p):
             """Result object from the plain columns (p='') or the verbosity-adjusted ones (p='vadj_')."""

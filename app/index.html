@@ -93,7 +93,9 @@
   .useseg button:hover:not([aria-pressed="true"]){background:var(--mist); color:var(--ocean);}
   .useseg svg{width:17px; height:17px; flex:none;}
   .vtog{position:relative; margin-top:11px;}
-  .vrow{display:flex; align-items:center; gap:8px;}
+  .vrow{display:flex; align-items:center; gap:8px; position:relative;}
+  .vrow + .vrow{margin-top:8px;}
+  .vrow[hidden]{display:none;}
   .vrow .sw{padding:0;}
   .vinfo{display:inline-flex; align-items:center; justify-content:center; width:16px; height:16px; border-radius:50%;
     border:1px solid var(--line-2); background:var(--white); color:var(--muted); font:600 10px/1 var(--inter); cursor:help; flex:none;}
@@ -101,7 +103,10 @@
   .vpop{display:none; position:absolute; left:0; top:calc(100% + 8px); width:min(320px,calc(100vw - 80px)); z-index:40;
     background:var(--ocean); color:#fff; font-family:var(--sans); font-size:11.5px; line-height:1.55;
     padding:10px 12px; border-radius:9px; box-shadow:0 6px 18px rgba(3,56,69,.3);}
-  .vinfo:hover + .vpop,.vinfo:focus + .vpop{display:block;}
+  .vinfo:hover + .vpop,.vinfo:focus + .vpop,.vpop:hover{display:block;}
+  .vpop::before{content:""; position:absolute; left:0; right:0; top:-10px; height:10px;}
+  .vpop a{color:#fff; text-decoration:underline;}
+  .vnote a{color:var(--accent);}
   .vnote{font-family:var(--mono); font-size:10.5px; color:var(--faint); margin-top:6px;}
   .slwrap{min-width:200px;}
   .slider{width:100%; -webkit-appearance:none; appearance:none; height:4px; border-radius:3px;
@@ -656,6 +661,10 @@
           each model tends to be. Turn on <b>Account for verbosity variation?</b>
           to scale each model's output tokens by how many it generates per task on
           Artificial Analysis benchmarks; models without that data are hidden.
+          Turn on <b>Account for model development?</b> to add each session's share of the
+          provider's training, research and experimentation, using the development ratio in
+          the <a href="https://reports.sustainableaigroup.com/ai-emissions" target="_blank" rel="noopener noreferrer">Emissions Calculation</a>
+          (see <a href="https://reports.sustainableaigroup.com/beyond-inference/" target="_blank" rel="noopener noreferrer">Beyond Inference</a>).
         </p>
         <p class="cx-source">
           Workload sources: ShareChat conversations, Qwen serving traces,
@@ -696,7 +705,13 @@
           <span class="vinfo" tabindex="0" role="button" aria-label="About the verbosity adjustment" aria-describedby="vpop">i</span>
           <div class="vpop" id="vpop" role="tooltip">Models produce very different numbers of tokens for the same task, especially when reasoning. By default every model gets the same workload. Turn this on to scale each model's output tokens by its verbosity relative to the median model, based on output tokens per task in the Artificial Analysis Intelligence Index (highest reasoning setting). Input tokens are unchanged. Models without verbosity data are hidden.</div>
         </div>
+        <div class="vrow" id="drow" hidden>
+          <label class="sw"><input type="checkbox" id="devToggle"> Account for model development?</label>
+          <span class="vinfo" tabindex="0" role="button" aria-label="About the model development share" aria-describedby="dpop">i</span>
+          <div class="vpop" id="dpop" role="tooltip">Serving a request is only part of the energy behind a model. Providers also spend compute on training, research, experiments and evaluation. Turn this on to add each session's share of that development, allocated by tokens (Emissions Calculation §9). Development accelerator energy is <b><span class="dratio">1.6</span>×</b> serving accelerator energy, from Anthropic's audited 2025 compute costs, applied to every provider. Open models get the same ratio so all models compare on one basis. Development holds no idle capacity in reserve, so totals rise by somewhat less than the ratio suggests. The ratio is based on spending, not energy, so it is more likely to understate development than overstate it. <a href="https://reports.sustainableaigroup.com/beyond-inference/" target="_blank" rel="noopener noreferrer">Beyond Inference →</a></div>
+        </div>
         <div class="vnote" id="vnote" hidden></div>
+        <div class="vnote" id="dnote" hidden>Includes model development: ×<span class="dratio">1.6</span> development ratio · <a href="https://reports.sustainableaigroup.com/beyond-inference/" target="_blank" rel="noopener noreferrer">Beyond Inference →</a></div>
       </div>
     </div>
     <div class="slwrap">
@@ -729,8 +744,8 @@
 
   <div class="cta">
     <div>
-      <div class="ct">CLEER Feed: granular data for integration</div>
-      <div class="cs">Model-specific intensity factors for carbon accounting platforms and engineering telemetry, updated for new models are released. API access coming soon.</div>
+      <div class="ct">CLEER Factors: granular data for integration</div>
+      <div class="cs">Model-specific intensity factors for carbon accounting platforms and engineering telemetry, updated as new models are released.</div>
     </div>
     <a class="btn" href="https://sustainableaigroup.com/#contact" target="_blank" rel="noopener noreferrer">Reach out →</a>
   </div>
@@ -747,6 +762,29 @@
 <script>
 "use strict";
 let DB=null, MODELS=[], ALL=[], VMODELS=[], WL={}, BATCHES=[];
+/* Development ratio used when the data does not carry one (exports before the 1226
+   release): the sector ratio of the current Closed AI Emissions Calculation, CAIEC-1226 §9.3. */
+const DEV_FALLBACK={ratio:1.6, idle:1};
+
+/* Model development (CAIEC §9.5): development accelerator energy is the ratio d times
+   serving accelerator energy. Host uplift and PUE apply; the idle uplift does not.
+   Embodied carbon follows accelerator energy; grid and construction carbon follow
+   facility energy. Returns the serving result plus the development share, with the
+   total/serving multiplier for each phase. */
+function withDev(m,r){
+  if(!r||!m.dev) return r;
+  const d=m.dev.ratio, di=m.dev.idle, [a,h,id,cl]=r.ec;
+  const itS=a+h+id, pueF=itS>0?(itS+cl)/itS:1, devIT=d*(a+h)*di, devE=devIT*pueF;
+  const dec=[d*a, d*h, d*(a+h)*(di-1), devIT*(pueF-1)];
+  const dcc=[r.e>0?r.cc[0]*devE/r.e:0, d*r.cc[1], r.e>0?r.cc[2]*devE/r.e:0];
+  const ec=r.ec.map((v,i)=>v+dec[i]), cc=r.cc.map((v,i)=>v+dcc[i]);
+  const e=ec.reduce((x,y)=>x+y,0), c=cc.reduce((x,y)=>x+y,0), kE=r.e>0?e/r.e:1;
+  const mult=(tot,base)=>tot.map((v,i)=>base[i]>0?v/base[i]:null);
+  return {...r, e, ec, c, cc,
+    esd:r.esd==null?null:r.esd*kE, csd:r.csd==null?null:r.csd*(r.c>0?c/r.c:1),
+    curve:r.curve?r.curve.map(v=>typeof v==="number"?v*kE:v):r.curve,
+    devMult:{ec:mult(ec,r.ec), cc:mult(cc,r.cc)}};
+}
 
 function normalisePayload(payload){
   if(!payload||!Array.isArray(payload.models)||!payload.workloads||!Array.isArray(payload.batchSizes)){
@@ -795,6 +833,8 @@ function normalisePayload(payload){
       batches:Array.isArray(m.batch_sizes)?m.batch_sizes:null,
       proxies:(m.proxies||[]).map(p=>({name:p.name,w:p.weight})),
       verb:typeof m.verbosity_factor==="number"?m.verbosity_factor:null,
+      dev:m.development&&typeof m.development.ratio==="number"
+        ?{ratio:m.development.ratio, idle:typeof m.development.idle_uplift==="number"?m.development.idle_uplift:1}:null,
       results,
       vres
     };
@@ -829,6 +869,15 @@ async function loadData(){
     DB=normalisePayload(await response.json());
     ALL=DB.models; WL=DB.workloads; BATCHES=DB.batches;
     VMODELS=ALL.filter(m=>m.vres&&Object.keys(m.vres).length).map(m=>({...m,results:m.vres}));
+    ALL.forEach(m=>{ if(!m.dev) m.dev={...DEV_FALLBACK}; });
+    VMODELS.forEach(m=>{ if(!m.dev) m.dev={...DEV_FALLBACK}; });
+    const ratios=ALL.map(m=>m.dev.ratio);
+    document.getElementById("drow").hidden=!ratios.length;
+    if(ratios.length){
+      const counts={}; ratios.forEach(v=>counts[v]=(counts[v]||0)+1);
+      const common=+Object.keys(counts).sort((a,b)=>counts[b]-counts[a])[0];
+      document.querySelectorAll(".dratio").forEach(el=>el.textContent=String(common));
+    }
     MODELS=ALL;
     detectDefaults();
     if(!MODELS.length||!WL["chat.typical"]||!WL["agentic.typical"]){
@@ -878,7 +927,7 @@ const state={metric:"energy",view:"list",uc:"agentic",tier:"typical",provider:"a
   sortKey:"value",sortDir:"desc",showClosed:true,showOpen:true,open:null,
   cmpMode:"models",cmpA:"Claude Haiku 4.5",cmpB:"Claude Opus 4.7",cmpW:"chat.typical",
   chX:"cost",chColour:"provider",chFront:true,chLog:true,
-  pue:1.45,ci:640,asmOpen:false,verb:false};
+  pue:1.45,ci:640,asmOpen:false,verb:false,dev:false};
 const $=s=>document.querySelector(s), view=$("#view"), tip=$("#tip");
 const fmt=x=>x==null?"—":(x<0.01?x.toFixed(4):(x<1?x.toFixed(3):(x<10?x.toFixed(2):(x<1000?x.toFixed(1):Math.round(x)))));
 const money=x=>x==null?"—":(x<0.01?"$"+x.toFixed(5):(x<1?"$"+x.toFixed(4):"$"+x.toFixed(2)));
@@ -943,7 +992,8 @@ function scaled(r){
     curve:r.curve?r.curve.map(v=>typeof v==="number"?v*kE:v):r.curve};
 }
 function val(m,key){ const r=scaled(m.results[key||wkey()]); if(!r) return null;
-  const k=M(); return {v:r[k.key], sd:r[k.sd], comp:r[k.comp], cost:r.cost, curve:r.curve, measured:r.measured}; }
+  const k=M(); return {v:r[k.key], sd:r[k.sd], comp:r[k.comp], cost:r.cost, curve:r.curve, measured:r.measured,
+    devMult:r.devMult?(state.metric==="carbon"?r.devMult.cc:r.devMult.ec):null}; }
 function confBand(c){
   if(c>0.85) return {c:"#4B9DA3",t:"Strong match",d:"Very close to the open models we benchmarked."};
   if(c>=0.55) return {c:"#4B9DA3",t:"Good match",d:"Comfortably within range of benchmarked open models."};
@@ -1001,7 +1051,7 @@ function renderList(){
     release:"by release date",name:"by name"};
   const arrow=state.sortDir==="asc"?"↑":"↓";
   view.innerHTML=`<div class="listhead">
-      <span class="lt">Models, ${HEAD[state.sortKey]}${state.verb?" · verbosity-adjusted":""}</span>
+      <span class="lt">Models, ${HEAD[state.sortKey]}${state.verb?" · verbosity-adjusted":""}${state.dev?" · incl. model development":""}</span>
       <div class="sortgrp"><span class="ls" style="margin-right:3px">sort</span>${
       KEYS.map(([k,l])=>`<button class="chip" data-sk="${k}" aria-pressed="${state.sortKey===k}">${l}${state.sortKey===k?" "+arrow:""}</button>`).join("")}</div></div>
     <div class="board fade-in">${list.length?list.map((m,i)=>rowHTML(m,i+1,c)).join(""):
@@ -1026,7 +1076,7 @@ const meta = state.sortKey==="cost"?money(x.cost):(state.sortKey==="intel"?("AAI
     </button>${open?detail(m,x):""}</div>`;
 }
 const METHLINK=`<div class="mlink">Factors and sources: <a href="https://reports.sustainableaigroup.com/ai-emissions" target="_blank" rel="noopener noreferrer">Closed AI Emissions Calculation-0926 ↗</a></div>`;
-const FEED=`<div class="gated"><b>CLEER Feed</b>Per-token intensity factors for carbon accounting and engineering telemetry integration. API access coming soon. <a href="https://sustainableaigroup.com/#contact "target="_blank" rel="noopener noreferrer">Reach out →</a></div>`;
+const FACTORS=`<div class="gated"><b>CLEER Factors</b>Per-token intensity factors for carbon accounting and engineering telemetry integration. <a href="https://sustainableaigroup.com/#contact" target="_blank" rel="noopener noreferrer">Reach out →</a></div>`;
 const SCEN={
   energy:`<div class="scen"><b>CLEER estimates accelerator energy</b> for each model. The remaining components are added using defensible assumptions drawn from the latest research, standards, and established methodologies. PUE can be modified in the top right of the dashboard.</div>`,
   carbon:`<div class="scen">Carbon intensity of electricity can be toggled in the top right of the dashboard.</div>`
@@ -1085,8 +1135,16 @@ const TPU_EXPL = `<div class="tpu-ex">
   <p>More detail <a href="https://reports.sustainableaigroup.com/CLEER-Tech-Report/#appendix-a---gemini-models-approach" target="_blank" rel="noopener noreferrer" title="Gemini estimation approach">here</a></p>
 </div>`;
 
+function devNote(m,x){
+  if(!state.dev||!m.dev||!x.devMult) return "";
+  const k=M(), f=v=>v==null?"—":"×"+v.toFixed(2);
+  const parts=x.devMult.map((v,i)=>`${k.parts[i][0].toLowerCase()} ${f(v)}`).join(", ");
+  const open=m.kind==="Open"?` For comparison, this open model gets the same ratio. Hosting it yourself carries no development share from its original developer under the Emissions Calculation; a provider serving it would apply its own.`:"";
+  return `<p class="dnote" style="margin-top:12px">Includes model development: ×${m.dev.ratio} development ratio on accelerator energy (Emissions Calculation §9.5). Multiplier for each phase: ${parts}. Development holds no idle capacity in reserve.${open}</p>`;
+}
 function detail(m,x){
   const bdTitle=state.metric==="carbon"?"Carbon breakdown":"Energy breakdown";
+  const dn=devNote(m,x);
   const eq=equivalenceHTML(x.v);
 
   if(m.kind==="Open"){
@@ -1111,7 +1169,7 @@ function detail(m,x){
         <div class="tiles">${tiles(m,x)}</div>
   
         <p class="dh" style="margin-top:16px">${bdTitle}</p>
-        ${breakdown(x)}
+        ${breakdown(x)}${dn}
   
         ${METHLINK}
       </div>
@@ -1130,8 +1188,8 @@ function detail(m,x){
         <p class="dh">Model</p>
         <div class="tiles">${tiles(m,x)}</div>
         <p class="dh" style="margin-top:16px">${bdTitle}</p>
-        ${breakdown(x)}
-        ${FEED}
+        ${breakdown(x)}${dn}
+        ${FACTORS}
         ${METHLINK}
       </div>
     </div></div>`;
@@ -1177,9 +1235,9 @@ function detail(m,x){
       <div class="tiles">${tiles(m,x)}</div>
   
       <p class="dh" style="margin-top:16px">${bdTitle}</p>
-      ${breakdown(x)}
+      ${breakdown(x)}${dn}
   
-      ${FEED}
+      ${FACTORS}
       ${METHLINK}
     </div>
   </div></div>`;
@@ -1415,7 +1473,7 @@ function renderChart(){
 function drawChart(){
   const U=M().unit, w=WL[wkey()];
   $("#chTitle").textContent=`${state.metric==="energy"?"Energy":"Carbon"} vs ${XN[state.chX]}`;
-  $("#chSub").textContent=`${w.use_case} · ${w.tier.toLowerCase()} session · central estimate${state.verb?" · verbosity-adjusted":""}${asmTag()}`;
+  $("#chSub").textContent=`${w.use_case} · ${w.tier.toLowerCase()} session · central estimate${state.verb?" · verbosity-adjusted":""}${state.dev?" · incl. model development":""}${asmTag()}`;
   const pts=chartPts();
   $("#chCount").textContent=`${pts.length} models`;
   const W=840,H=500,pL=68,pR=26,pT=22,pB=56, pw=W-pL-pR, ph=H-pT-pB;
@@ -1536,7 +1594,7 @@ function renderCompare(){
     const tag=m=>m.kind==="Open"?"open":(m.conf==null?"TPU calibration":"conf "+m.conf.toFixed(2));
     card=cmpCard({label:A.name,sub:`${A.provider} · ${tag(A)}`,x:val(A)},
                  {label:B.name,sub:`${B.provider} · ${tag(B)}`,x:val(B)},
-                 `${WL[wkey()].use_case} · ${state.tier} session${state.verb?" · verbosity-adjusted":""}`);
+                 `${WL[wkey()].use_case} · ${state.tier} session${state.verb?" · verbosity-adjusted":""}${state.dev?" · incl. model development":""}`);
   }else{
     const A=byName(state.cmpA)||MODELS[0];
     const opts=Object.keys(WL).map(k=>`<option value="${k}"${k===state.cmpW?' selected':''}>${WL[k].use_case} · ${WL[k].tier}</option>`).join("");
@@ -1686,15 +1744,20 @@ $("#mtog").addEventListener("click",e=>{const b=e.target.closest("button[data-me
   const w=$("#mword");w.classList.add("swap"); closeAsm();
   setTimeout(()=>{state.metric=b.dataset.metric;render();w.classList.remove("swap");},200);});
 function applyVerb(){
-  MODELS=state.verb&&VMODELS.length?VMODELS:ALL;
+  let base=state.verb&&VMODELS.length?VMODELS:ALL;
+  if(state.dev) base=base.filter(m=>m.dev).map(m=>({...m,
+    results:Object.fromEntries(Object.entries(m.results).map(([k,r])=>[k,withDev(m,r)]))}));
+  MODELS=base;
   if(state.provider!=="all"&&!MODELS.some(m=>m.provider===state.provider)) state.provider="all";
   if(state.open&&!MODELS.some(m=>m.name===state.open)) state.open=null;
   initProviders();
   const n=$("#vnote"), hidden=ALL.length-VMODELS.length;
   n.hidden=!state.verb;
   if(state.verb) n.textContent=`${VMODELS.length} models with verbosity data shown · ${hidden} hidden`;
+  $("#dnote").hidden=!state.dev;
 }
 $("#verbToggle").addEventListener("change",e=>{state.verb=e.target.checked; applyVerb(); render();});
+$("#devToggle").addEventListener("change",e=>{state.dev=e.target.checked; applyVerb(); render();});
 function initProviders(){const provs=[...new Set(MODELS.map(m=>m.provider))].sort(),wrap=$("#prov-chips");wrap.replaceChildren();
   const mk=(v,l,on)=>{const b=document.createElement("button");b.className="chip";b.dataset.prov=v;
     b.setAttribute("aria-pressed",on);b.textContent=l;return b;};

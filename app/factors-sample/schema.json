@@ -1,0 +1,206 @@
+{
+  "title": "CLEER Factors table schema",
+  "release": "1226",
+  "note": "Column names, order and types of the licensed factor tables. Values in this folder are synthetic.",
+  "tables": [
+    {
+      "name": "cleer_model_factors",
+      "file": "cleer_model_factors.csv",
+      "key": "cleer_model_id",
+      "fields": [
+        {
+          "name": "cleer_version",
+          "type": "string",
+          "description": "Version of methodology, with modality (text) and date of release (September 2026)"
+        },
+        {
+          "name": "cleer_model_id",
+          "type": "string",
+          "description": "Join key to model_name"
+        },
+        {
+          "name": "provider",
+          "type": "string",
+          "description": "Join key to the provider factor table. For closed models, use the provider listed in the CLEER table (anthropic, google, openai), not the cloud platform the request was billed through: Claude on Bedrock is anthropic, and OpenAI models on Azure OpenAI are openai. For open-weight models (open_weight = TRUE), use the company that served the request, from the table below. The serving provider's development factor applies (CAIEC \u00a79.5)"
+        },
+        {
+          "name": "hardware_class",
+          "type": "string",
+          "description": "Cross-check against the provider table"
+        },
+        {
+          "name": "energy_per_input_token_wh_mean",
+          "type": "number",
+          "description": "Wh per uncached input token"
+        },
+        {
+          "name": "energy_per_input_token_wh_sd",
+          "type": "number",
+          "description": "Standard deviation. Blank on open-weight rows"
+        },
+        {
+          "name": "energy_per_output_token_wh_mean",
+          "type": "number",
+          "description": "Wh per output token"
+        },
+        {
+          "name": "energy_per_output_token_wh_sd",
+          "type": "number",
+          "description": "Standard deviation. Blank on open-weight rows"
+        },
+        {
+          "name": "cache_price_ratio",
+          "type": "number",
+          "description": "Cache-read intensity as a fraction of input intensity. Per model, not a constant"
+        },
+        {
+          "name": "proxy_confidence",
+          "type": "number",
+          "description": "Quality of the architectural match underlying the estimate. Blank where no proxy is used"
+        },
+        {
+          "name": "alias",
+          "type": "string",
+          "description": ". Empty for most models"
+        },
+        {
+          "name": "open_weight",
+          "type": "boolean",
+          "description": "Model weights are public. Join on the serving provider, not the builder (\u00a72)"
+        }
+      ]
+    },
+    {
+      "name": "provider_factors",
+      "file": "provider_factors.csv",
+      "key": "provider",
+      "fields": [
+        {
+          "name": "CAIEC_version",
+          "type": "string",
+          "description": "Version of the Closed AI Emissions Calculation"
+        },
+        {
+          "name": "provider",
+          "type": "string",
+          "description": "Join key to the provider factor table. For closed models, use the provider listed in the CLEER table (anthropic, google, openai), not the cloud platform the request was billed through: Claude on Bedrock is anthropic, and OpenAI models on Azure OpenAI are openai. For open-weight models (open_weight = TRUE), use the company that served the request, from the table below. The serving provider's development factor applies (CAIEC \u00a79.5)"
+        },
+        {
+          "name": "hardware_class",
+          "type": "string",
+          "description": "Cross-check against the provider table"
+        },
+        {
+          "name": "host_uplift",
+          "type": "number",
+          "description": "Server beyond the accelerator: CPU, memory, networking, power supply losses"
+        },
+        {
+          "name": "idle_uplift",
+          "type": "number",
+          "description": "Machines provisioned but not actively serving"
+        },
+        {
+          "name": "pue",
+          "type": "number",
+          "description": "Cooling and power distribution"
+        },
+        {
+          "name": "pue_rung",
+          "type": "integer",
+          "description": "Which evidence tier the PUE came from (1 best, 3 default)"
+        },
+        {
+          "name": "grid_ci_gco2e_per_kwh",
+          "type": "number",
+          "description": "Electricity carbon intensity"
+        },
+        {
+          "name": "grid_ci_rung",
+          "type": "integer",
+          "description": "Evidence tier, 1 best, 4 = documented behind-the-meter gas generation"
+        },
+        {
+          "name": "construction_gco2e_per_kwh",
+          "type": "number",
+          "description": "Data-center building and plant, amortized"
+        },
+        {
+          "name": "embodied_gco2e_per_kwh_accel",
+          "type": "number",
+          "description": "Hardware manufacturing, amortized"
+        },
+        {
+          "name": "dev_ratio",
+          "type": "number",
+          "description": "Model development accelerator energy per unit of inference accelerator energy, for that provider"
+        },
+        {
+          "name": "dev_ratio_rel_sd",
+          "type": "number",
+          "description": "Relative standard deviation on dev_ratio, carried as a fraction. Set to 0.00 in the current version: uncertainty in dev_ratio is covered by the systematic scenario analysis in CAIEC (\u00a711.2) and is not added to the per-row uncertainty. The field is kept so a statistical value can be added later without a schema change"
+        },
+        {
+          "name": "dev_ratio_rung",
+          "type": "integer",
+          "description": "Evidence tier. 1 = provider disclosure, 2 = third-party reconstruction from published financial results, 3 = cross-provider proxy"
+        },
+        {
+          "name": "dev_idle_uplift",
+          "type": "number",
+          "description": "Idle and provisioned-capacity uplift for the development chain"
+        },
+        {
+          "name": "CAIWC_version",
+          "type": "string",
+          "description": "Version of the Closed AI Water Calculation"
+        },
+        {
+          "name": "wue_site_l_per_kwh_it",
+          "type": "number",
+          "description": "Water consumed on site, mostly for cooling, per kWh of IT equipment energy"
+        },
+        {
+          "name": "wue_rung",
+          "type": "integer",
+          "description": "Evidence tier for the on-site factor. 1 = site figure, 2 = provider figure covering this capacity, 3 = default"
+        },
+        {
+          "name": "ewif_l_per_kwh",
+          "type": "number",
+          "description": "Water consumed at power plants per kWh of electricity drawn by the facility"
+        },
+        {
+          "name": "ewif_rung",
+          "type": "integer",
+          "description": "Evidence tier for the generation factor. 1 = regional factor for the serving region, 2 = provider disclosure, 3 = default"
+        },
+        {
+          "name": "emb_water_l_per_kwh_accel",
+          "type": "number",
+          "description": "Water used to manufacture the hardware, per accelerator kWh"
+        },
+        {
+          "name": "emb_water_rung",
+          "type": "integer",
+          "description": "Evidence tier for the embodied factors. 1 = provider figure, 2 = published data for this hardware class, 3 = proxy from another class"
+        },
+        {
+          "name": "aware_cf_onsite",
+          "type": "number",
+          "description": "AWARE 2.0 scarcity factor where on-site water is used, in litres world-equivalent per litre"
+        },
+        {
+          "name": "aware_cf_generation",
+          "type": "number",
+          "description": "AWARE 2.0 scarcity factor where power-plant water is used, in litres world-equivalent per litre"
+        },
+        {
+          "name": "emb_water_aware_l_eq_per_kwh_accel",
+          "type": "number",
+          "description": "Scarcity-weighted manufacturing water per accelerator kWh, in litres world-equivalent"
+        }
+      ]
+    }
+  ]
+}

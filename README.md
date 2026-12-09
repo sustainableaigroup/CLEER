@@ -9,6 +9,9 @@ Data releases follow the CLEER version (e.g. CLEER-Text-0926) with quarterly upd
 features may be updated between data releases.
 
 ### Unreleased · Dashboard update
+- Added a **CLEER Factors sample package** at `/factors-sample/`: the licensed files' structure with
+  synthetic values (spec preview, table schema, sample tables, sample usage and results). Linked from
+  the CLEER Factors banner. Written by CLEER Manager with each release.
 - **Energy by batch size** now shows the batch sizes each open model was measured at. From the
   1226 data some models add a batch-16 point, so sizes can differ between models.
 - Hardware line shows input separately when it ran on a different GPU count or batch size.

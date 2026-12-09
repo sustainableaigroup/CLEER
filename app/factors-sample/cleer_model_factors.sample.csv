@@ -1,0 +1,5 @@
+cleer_version,cleer_model_id,provider,hardware_class,energy_per_input_token_wh_mean,energy_per_input_token_wh_sd,energy_per_output_token_wh_mean,energy_per_output_token_wh_sd,cache_price_ratio,proxy_confidence,alias,open_weight
+CLEER-Text-SAMPLE,example-large,lab-a,gpu-served,2.47E-06,5.13E-07,7.39E-05,1.63E-05,0.10,0.700,,FALSE
+CLEER-Text-SAMPLE,example-small,lab-a,gpu-served,6.63E-07,1.47E-07,1.93E-05,4.37E-06,0.10,0.600,example-small-latest,FALSE
+CLEER-Text-SAMPLE,example-flash,lab-b,tpu-served,9.71E-07,3.37E-07,2.83E-05,9.93E-06,0.25,,,FALSE
+CLEER-Text-SAMPLE,example-open-120b,lab-c,gpu-served,3.17E-07,,8.83E-06,,0.10,,,TRUE

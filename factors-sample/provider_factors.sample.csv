@@ -1,0 +1,5 @@
+CAIEC_version,provider,hardware_class,host_uplift,idle_uplift,pue,pue_rung,grid_ci_gco2e_per_kwh,grid_ci_rung,construction_gco2e_per_kwh,embodied_gco2e_per_kwh_accel,dev_ratio,dev_ratio_rel_sd,dev_ratio_rung,dev_idle_uplift,CAIWC_version,wue_site_l_per_kwh_it,wue_rung,ewif_l_per_kwh,ewif_rung,emb_water_l_per_kwh_accel,emb_water_rung,aware_cf_onsite,aware_cf_generation,emb_water_aware_l_eq_per_kwh_accel
+CAIEC-SAMPLE,lab-a,gpu-served,1.5,1.1,1.4,3,600,3,7,90,1.6,0.00,3,1,CAIWC-SAMPLE,0.5,3,3,3,0.2,3,1.5,1.5,0.9
+CAIEC-SAMPLE,lab-b,tpu-served,1.4,1.1,1.4,3,600,3,7,150,1.6,0.00,3,1,CAIWC-SAMPLE,0.5,3,3,3,0.3,3,1.5,1.5,1.3
+CAIEC-SAMPLE,amazon,gpu-served,1.5,1.1,1.4,3,600,3,7,90,0,0.00,3,1,CAIWC-SAMPLE,0.5,3,3,3,0.2,3,1.5,1.5,0.9
+CAIEC-SAMPLE,default,gpu-served,1.5,1.1,1.4,3,600,3,7,90,1.6,0.00,3,1,CAIWC-SAMPLE,0.5,3,3,3,0.2,3,1.5,1.5,0.9

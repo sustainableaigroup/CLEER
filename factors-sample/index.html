@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CLEER Factors: Sample Package</title>
+<link rel="icon" href="/app/SAIGFavicon.svg">
+<link rel="stylesheet" href="/fonts/fonts.css">
+<style>
+  :root{--cream:#F5F1E9;--ink:#242424;--muted:#4F747D;--line:#e2ddd0;--accent:#B8663B;--tint:#FDF2E2;}
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.6 "DM Sans",-apple-system,"Segoe UI",Roboto,sans-serif;}
+  main{max-width:860px;margin:0 auto;padding:40px 20px 64px;}
+  h1{font-family:"Inter",sans-serif;font-size:30px;line-height:1.2;margin:0 0 16px;}
+  h2{font-family:"Inter",sans-serif;font-size:20px;margin:36px 0 10px;}
+  a{color:var(--accent);}
+  code{font-family:"DM Mono",ui-monospace,monospace;font-size:.88em;background:var(--tint);padding:1px 5px;border-radius:4px;}
+  table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden;font-size:15px;}
+  th,td{text-align:left;vertical-align:top;padding:9px 12px;border-bottom:1px solid var(--line);}
+  th{background:var(--tint);font-weight:600;}
+  tr:last-child td{border-bottom:none;}
+  td:first-child{white-space:nowrap;}
+  @media (max-width:640px){td:first-child{white-space:normal;} th,td{padding:8px;} td code{overflow-wrap:anywhere;}}
+  .brand{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:8px;}
+</style>
+</head>
+<body>
+<main>
+<div class="brand"><a href="https://sustainableaigroup.com/">Sustainable AI Group</a> · <a href="/">CLEER Dashboard</a></div>
+<h1>CLEER Factors: Sample Package</h1>
+<p>CLEER Factors are the data behind the <a href="https://cleerdash.sustainableaigroup.com/">CLEER Dashboard</a>: per-token energy factors for closed and open AI models, and the provider factors that turn energy into greenhouse gas emissions and water. They let you calculate the footprint of your own AI usage from the token counts in your usage data or billing export, for GHG inventories and engineering telemetry.</p>
+<p>This folder shows the structure of a licensed release, for release 1226, so you can judge the integration work before you buy. <b>Every number in it is synthetic.</b> The model names (<code>example-large</code>, <code>example-small</code>, <code>example-flash</code>, <code>example-open-120b</code>) and providers (<code>lab-a</code>, <code>lab-b</code>, <code>lab-c</code>) are made up, and the version strings read <code>CLEER-Text-SAMPLE</code>, <code>CAIEC-SAMPLE</code> and <code>CAIWC-SAMPLE</code>. Do not use these values in a calculation.</p>
+<h2>In this folder</h2>
+<table><thead><tr><th>File</th><th>What it is</th></tr></thead><tbody><tr><td><a href="README.md"><code>README.md</code></a></td><td>This page, as Markdown</td></tr><tr><td><a href="spec-preview.md"><code>spec-preview.md</code></a></td><td>The CLEER Implementation Specification, with licensed values removed</td></tr><tr><td><a href="schema.json"><code>schema.json</code></a></td><td>Every column of both factor tables, with its type and meaning</td></tr><tr><td><a href="cleer_model_factors.sample.csv"><code>cleer_model_factors.sample.csv</code></a></td><td>Model factor table: synthetic rows in the release format</td></tr><tr><td><a href="provider_factors.sample.csv"><code>provider_factors.sample.csv</code></a></td><td>Provider factor table: synthetic rows in the release format</td></tr><tr><td><a href="sample_usage.csv"><code>sample_usage.csv</code></a></td><td>Usage input, one row per model and day, as the specification defines it</td></tr><tr><td><a href="sample_results.csv"><code>sample_results.csv</code></a></td><td>What the reference implementation calculates from that usage and the sample tables</td></tr><tr><td><a href="cleer-factors-sample.zip"><code>cleer-factors-sample.zip</code></a></td><td>Everything above in one file</td></tr></tbody></table>
+<p>The sample tables have 4 models and 4 provider rows. A release covers every closed and open model on the <a href="https://cleerdash.sustainableaigroup.com/">CLEER Dashboard</a>, and the provider rows for each closed-model provider, the serving providers of open-weight models and a default.</p>
+<h2>What a licensee receives each quarter</h2>
+<table><thead><tr><th>File</th><th>Contents</th></tr></thead><tbody><tr><td><code>cleer_model_factors.csv</code></td><td>Energy per input, cached and output token for every model covered, with standard deviations and a proxy-quality score</td></tr><tr><td><code>provider_factors.csv</code></td><td>Per provider: server and idle uplifts, PUE, grid carbon intensity, construction and hardware emissions, model-development ratio and water factors, each with its evidence tier</td></tr><tr><td><code>spec.md</code></td><td>The CLEER Implementation Specification: usage fields, model-name matching, the calculation, validation checks and assumptions</td></tr><tr><td><code>cleer_reference.py</code></td><td>A reference implementation in Python (standard library only), with sample usage</td></tr><tr><td><code>reference_case.json</code></td><td>A test case with expected values, to check your own implementation end to end</td></tr><tr><td><code>manifest.json</code></td><td>Versions, quality-check result and checksums of every file</td></tr></tbody></table>
+<p>Releases come out quarterly and are named by month and year (0926, 1226, 0327). Each release is complete: it replaces the previous one, and released files are never changed afterwards.</p>
+<h2>Methods</h2>
+<ul>
+<li>Per-token energy: <a href="https://reports.sustainableaigroup.com/CLEER-Tech-Report">CLEER Technical Report</a></li>
+<li>Emissions accounting: <a href="https://reports.sustainableaigroup.com/ai-emissions/">Closed AI Emissions Calculation (CAIEC)</a></li>
+</ul>
+<h2>Licensing</h2>
+<p>To license CLEER Factors, <a href="https://sustainableaigroup.com/#contact">contact Sustainable AI Group</a>.</p>
+</main>
+</body>
+</html>

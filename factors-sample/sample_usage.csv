@@ -1,0 +1,6 @@
+activity_date,customer_id,tool,provider,data_center_region,model_name,product,uncached_input_tokens,cached_input_tokens,cache_creation_input_tokens,output_tokens,input_tokens,total_tokens,requests,cost_usd
+2026-11-01,example-co,Example API,lab-a,,example-large,,18400000,52600000,3100000,2950000,74100000,77050000,4210,198.40
+2026-11-01,example-co,Example API,lab-a,,example-small-latest,,9200000,21800000,1400000,1260000,32400000,33660000,8930,21.75
+2026-11-01,example-co,Example Cloud,lab-b,,example-flash,,6100000,0,0,940000,6100000,7040000,2600,4.10
+2026-11-01,example-co,Amazon Bedrock,amazon,,example-open-120b,,2300000,0,0,410000,2300000,2710000,1150,0.51
+2026-11-01,example-co,Example API,lab-a,,example-unlisted-model,,120000,0,0,30000,120000,150000,40,0.90

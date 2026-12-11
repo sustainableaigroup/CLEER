@@ -1155,7 +1155,9 @@ function rowHTML(m,rank,c){
   const has=x.lo!=null, lo=has?x.lo:x.v, hi=has?x.hi:x.v;
   const l=sq(lo,c)*100, r=sq(hi,c)*100, w=Math.max(2,r-l), mk=sq(x.v,c)*100;
   /* Open models have no range: a "measured" note beside the tick says why (in the name line on phones). */
-  const meas = has ? '' : `<span class="rmeas${mk>62?' left':''}" style="left:${mk.toFixed(1)}%">measured</span>`;
+  const meas = has ? '' : (mk>62
+    ? `<span class="rmeas left" style="left:${l.toFixed(1)}%">measured</span>`
+    : `<span class="rmeas" style="left:${(l+w).toFixed(1)}%">measured</span>`);   // placed beyond the marker's edge, not its centre
 const meta = state.sortKey==="cost"?money(x.cost):(state.sortKey==="intel"?("AAII "+(m.intel??"—")):(state.sortKey==="release"?formatReleaseMonth(m.rel):""));  return `<div class="row${open?' open':''}${isOpen?' k-open':''}" data-m="${m.name.replace(/"/g,'&quot;')}">
     <button class="row-head" aria-expanded="${open}" aria-label="${m.name}, ${fmt(x.v)} ${U}${has?`, range ${fmt(lo)} to ${fmt(hi)}`:''}">
       <span class="rk">${rank}</span><span class="prov">${m.provider}</span>

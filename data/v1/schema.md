@@ -1,4 +1,4 @@
-# CLEER Dashboard Data — Schema v1.2.0
+# CLEER Dashboard Data — Schema v1.3.0
 
 Frozen contract for `/data/v1/models.json`. The dashboard and any external
 consumer bind to this shape. Breaking changes require `/v2/`; additive fields
@@ -27,7 +27,7 @@ defect — the build script fails on it.
 
 | Field | Type | Notes |
 | --- | --- | --- |
-| `schemaVersion` | string | Semver. `1.2.0`. |
+| `schemaVersion` | string | Semver. `1.3.0`. |
 | `generatedAt` | string | `YYYY-MM-DD`. Date the payload was built (shown as "Dashboard updated"). |
 | `dataUpdated` | string | `YYYY-MM-DD`. Date of the current data release (shown as "Data updated"). Set in CLEER Manager each quarter. |
 | `methodology.engine` | string | Energy estimation version, e.g. `CLEER-Text-1226`. |
@@ -35,6 +35,8 @@ defect — the build script fails on it.
 | `methodology.water` | string | Water methodology version, e.g. `CAIWC-1226`. Present only once water is published. |
 | `methodology.capability_and_cost_source` | string | `Artificial Analysis`. |
 | `methodology.capability_and_cost_snapshot` | string | `YYYY-MM`. Moves faster than the energy factors; keep visible wherever cost is shown. |
+| `uncertainty.range_label` | string | Short name for the range in `lo`/`hi`, e.g. `1 SD`. Added in 1.3.0. |
+| `uncertainty.description` | string | One or two sentences explaining the range, for display. Added in 1.3.0. |
 | `scenario` | object | The single documented energy and carbon scenario. |
 | `batchSizes` | number[] | The five standard batch sizes, for `batch_curve_wh`, in order. Each open model's measured sizes are in `models[].batch_sizes`. |
 | `workloads` | object | Keyed `{use_case}.{tier}`, lowercase. |
@@ -78,8 +80,10 @@ Token counts behind each workload are **not** published.
 | --- | --- | --- |
 | `energy_wh.mean` | number | Total facility energy for one session. |
 | `energy_wh.sd` | number \| null | Null for open models. |
+| `energy_wh.lo`, `energy_wh.hi` | number \| null | Low and high ends of the range named in `uncertainty.range_label`. Use these to draw ranges rather than `mean ± sd`: from 1226 the range is not symmetric around the estimate. Null for open models. Added in 1.3.0. |
 | `carbon_gco2e.mean` | number | |
 | `carbon_gco2e.sd` | number \| null | Null for open models. |
+| `carbon_gco2e.lo`, `carbon_gco2e.hi` | number \| null | As for energy. Added in 1.3.0. |
 | `cost_usd` | number \| null | Same token basis as energy. |
 | `energy_components_wh` | object | `accelerator`, `host`, `idle`, `cooling`. Sums to `energy_wh.mean`. |
 | `carbon_components_gco2e` | object | `operational`, `embodied`, `construction`. Sums to `carbon_gco2e.mean`. |
@@ -88,8 +92,8 @@ Token counts behind each workload are **not** published.
 
 ## Consumer notes
 
-- **Nulls are meaningful.** A null SD means the quantity does not apply, not zero. Render nothing rather than a zero band.
+- **Nulls are meaningful.** A null SD or range means the quantity does not apply, not zero. Render nothing rather than a zero band.
 - **Components sum to totals** within floating-point tolerance (~1e-9 relative). Do not re-derive totals by summing.
 - **Confidence bands**: >0.85 strong, 0.55–0.85 good, 0.30–0.55 weaker, <0.30 extrapolated.
 - **One workload for every model by default.** In `results`, differences reflect the model, not usage, and verbosity is held constant. `results_verbosity_adjusted` relaxes that for output tokens only.
-- **Figures are central estimates** under one documented scenario.
+- **Figures are estimates** under one documented scenario, each with a range (`lo`–`hi`).

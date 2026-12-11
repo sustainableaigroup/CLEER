@@ -20,7 +20,7 @@ UNCERTAINTY = {
     "range_label": "1 SD",
     "description": ("Each figure is an estimate with a range of one standard deviation, shown as the "
                     "shaded band; open the model to see the range's ends. Open models are measured "
-                    "directly and carry no range."),
+                    "directly, so they have a single tick marked \"measured\" and no range."),
 }
 ENGINE = "CLEER-Text-0926"
 ACCOUNTING = "CAIEC-0926"

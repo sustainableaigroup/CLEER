@@ -12,12 +12,15 @@ features may be updated between data releases.
 - **Ranges.** The model list shows the estimate only; the shaded band still shows the range. An
   expanded model shows the estimate and the range's ends above the proxy chart. Compare says
   **Ranges overlap** when two models can't be told apart. "Central estimate" is now "estimate".
-- **More models above the fold.** The header is one line with the data date and links to the
-  latest Energy (CLEER-Text), Carbon (CAIEC) and Water (CAIWC, once published) reports.
-  "Dashboard updated", Acknowledgements and GitHub move to the footer. The two toggles sit beside
+- **Simpler rows.** The confidence dots and the Open/TPU badges are gone; confidence and model
+  type are in the expanded card. Open models' bars are marked "measured". The number sits further
+  left and the bar is wider.
+- **More models above the fold.** The header is one line of report links (Energy, Carbon, and
+  Water once published). Data versions and date, "Dashboard updated", Acknowledgements and
+  GitHub move to the footer. The two toggles sit beside
   the session slider with shorter labels (**Adjust for verbosity**, **Include development**) and
-  the session description moves to an info bubble. Providers are a multi-select dropdown, sort is
-  a dropdown, and rows are slightly shorter.
+  the session description moves to an info bubble. Providers and sort are dropdowns, and rows
+  are slightly shorter.
 - Data schema 1.3.0: adds `lo`/`hi` to `energy_wh` and `carbon_gco2e`, and a top-level
   `uncertainty` block (range label and description). `sd` is unchanged. The dashboard falls back
   to `mean ± sd` for data built before 1.3.0.

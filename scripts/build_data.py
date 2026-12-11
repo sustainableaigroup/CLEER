@@ -14,7 +14,14 @@ a frozen copy of the three files is also written to data/v1/releases/<release>/.
 """
 import sys, csv, json, math, hashlib, datetime, os, re
 
-SCHEMA = "1.2.0"
+SCHEMA = "1.3.0"
+# How the dashboard labels and explains each range. The 0926 ranges are the arithmetic mean ± 1 SD.
+UNCERTAINTY = {
+    "range_label": "1 SD",
+    "description": ("Each figure is an estimate with a range of one standard deviation, shown as the "
+                    "shaded band; open the model to see the range's ends. Open models are measured "
+                    "directly, so they have a single tick marked \"measured\" and no range."),
+}
 ENGINE = "CLEER-Text-0926"
 ACCOUNTING = "CAIEC-0926"
 AA_SNAPSHOT = "2026-09"
@@ -146,15 +153,28 @@ def main():
             if m["development"] not in (None, dev): err(f"{nm}: development ratio differs between workloads")
             m["development"] = dev
 
+        def quantity(p, q):
+            """{mean, sd, lo, hi} for one quantity. lo/hi come from the CSV's *_lo/*_hi columns when
+            present (1226 on: geometric 1 SD range around the expected value); otherwise mean ± sd,
+            clipped at zero, which is what the 0926 SD meant. All three are null for open models."""
+            mean = num(r.get(f"{p}{q}_mean"))
+            if is_open:
+                return {"mean": mean, "sd": None, "lo": None, "hi": None}
+            sd = num(r.get(f"{p}{q}_sd"))
+            lo, hi = num(r.get(f"{p}{q}_lo")), num(r.get(f"{p}{q}_hi"))
+            if (lo is None or hi is None) and sd is not None and mean is not None:
+                lo, hi = max(0.0, mean - sd), mean + sd
+            if lo is not None and hi is not None and mean is not None and not lo <= mean <= hi:
+                err(f"{nm} [{key}]: {p}{q} range {lo}–{hi} does not contain the estimate {mean}")
+            return {"mean": mean, "sd": sd, "lo": lo, "hi": hi}
+
         def result_block(p):
             """Result object from the plain columns (p='') or the verbosity-adjusted ones (p='vadj_')."""
             ec = [num(r.get(p + k)) for k in ("e_accelerator_wh", "e_host_wh", "e_idle_wh", "e_cooling_wh")]
             cc = [num(r.get(p + k)) for k in ("c_operational_gco2e", "c_embodied_gco2e", "c_construction_gco2e")]
             return {
-                "energy_wh": {"mean": num(r.get(p + "energy_wh_mean")),
-                              "sd": None if is_open else num(r.get(p + "energy_wh_sd"))},
-                "carbon_gco2e": {"mean": num(r.get(p + "carbon_gco2e_mean")),
-                                 "sd": None if is_open else num(r.get(p + "carbon_gco2e_sd"))},
+                "energy_wh": quantity(p, "energy_wh"),
+                "carbon_gco2e": quantity(p, "carbon_gco2e"),
                 "cost_usd": num(r.get(p + "cost_usd")),
                 "energy_components_wh": dict(zip(("accelerator", "host", "idle", "cooling"), ec)),
                 "carbon_components_gco2e": dict(zip(("operational", "embodied", "construction"), cc)),
@@ -262,6 +282,7 @@ def main():
                         **({"water": WATER} if WATER else {}),
                         "capability_and_cost_source": "Artificial Analysis",
                         "capability_and_cost_snapshot": AA_SNAPSHOT},
+        "uncertainty": UNCERTAINTY,
         "scenario": {"grid": "behind-the-meter gas", "grid_gco2e_per_kwh": 640,
                      "facility": "US-average data center",
                      "note": "One documented scenario. The methodology supports alternatives."},
@@ -274,7 +295,7 @@ def main():
     with open(os.path.join(OUT_DIR, "models.json"), "w") as f: f.write(blob)
     meta = {"schemaVersion": SCHEMA, "generatedAt": payload["generatedAt"],
             "dataUpdated": DATA_UPDATED,
-            "methodology": payload["methodology"], "scenario": payload["scenario"],
+            "methodology": payload["methodology"], "uncertainty": UNCERTAINTY, "scenario": payload["scenario"],
             "counts": {"models": len(ml),
                        "closed": sum(1 for m in ml if m["kind"] == "Closed"),
                        "open": sum(1 for m in ml if m["kind"] == "Open"),
